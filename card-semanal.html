@@ -1,0 +1,718 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Card Semanal — ENEM 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: #e8e4de;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 32px 16px;
+    gap: 24px;
+  }
+
+  /* TOOLBAR */
+  .toolbar {
+    background: #1a1814;
+    border-radius: 8px;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    width: 100%;
+    max-width: 560px;
+  }
+  .toolbar-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.4);
+  }
+  .toolbar-btn {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    padding: 8px 18px;
+    border-radius: 4px;
+    border: none;
+    cursor: pointer;
+    background: #f0c040;
+    color: #1a1814;
+    margin-left: auto;
+    transition: opacity 0.15s;
+  }
+  .toolbar-btn:hover { opacity: 0.85; }
+
+  /* CARD */
+  #card {
+    width: 100%;
+    max-width: 560px;
+    background: #0f0e0c;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+  }
+
+  /* HEADER */
+  .card-header {
+    background: #1a1814;
+    padding: 28px 28px 24px;
+    position: relative;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    overflow: hidden;
+  }
+  .card-header::after {
+    content: '';
+    position: absolute;
+    right: -30px; top: -30px;
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    border: 1px solid rgba(240,192,64,0.08);
+    pointer-events: none;
+  }
+  .card-tag {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: #f0c040;
+    margin-bottom: 10px;
+  }
+  .card-week-row {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .card-week-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 32px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -1px;
+    line-height: 1;
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .card-week-title span { color: #f0c040; }
+  .card-dates {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: rgba(255,255,255,0.35);
+    text-align: right;
+    line-height: 1.6;
+  }
+
+  /* CONTENTEDITABLE */
+  [contenteditable] { outline: none; cursor: text; }
+  [contenteditable]:focus { background: rgba(240,192,64,0.06); border-radius: 3px; }
+  [contenteditable]:empty:before {
+    content: attr(data-ph);
+    color: rgba(255,255,255,0.18);
+    pointer-events: none;
+  }
+
+  /* SEÇÕES */
+  .card-section { border-bottom: 1px solid rgba(255,255,255,0.05); }
+  .card-section:last-child { border-bottom: none; }
+  .section-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 28px 10px;
+  }
+  .section-bar { width: 3px; height: 18px; border-radius: 2px; flex-shrink: 0; }
+  .section-name { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; letter-spacing: 0.3px; }
+  .section-badge {
+    margin-left: auto;
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 2px;
+  }
+
+  /* ITEMS EDITÁVEIS (metas) */
+  .items-edit { padding: 0 28px 16px; display: flex; flex-direction: column; gap: 6px; }
+  .item-edit-row { display: flex; align-items: flex-start; gap: 8px; }
+  .item-arrow { font-size: 11px; color: rgba(255,255,255,0.25); margin-top: 3px; flex-shrink: 0; }
+  .item-text {
+    font-size: 13px;
+    color: rgba(255,255,255,0.75);
+    line-height: 1.5;
+    flex: 1;
+    min-width: 0;
+    word-break: break-word;
+  }
+  .add-item-btn {
+    background: none;
+    border: 1px dashed rgba(255,255,255,0.12);
+    border-radius: 3px;
+    color: rgba(255,255,255,0.2);
+    font-size: 12px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 1px;
+    padding: 5px 12px;
+    cursor: pointer;
+    margin: 0 28px 14px;
+    text-align: left;
+    transition: all 0.15s;
+    width: calc(100% - 56px);
+  }
+  .add-item-btn:hover { border-color: rgba(255,255,255,0.25); color: rgba(255,255,255,0.4); }
+  .remove-btn {
+    background: none;
+    border: none;
+    color: rgba(255,255,255,0.15);
+    cursor: pointer;
+    font-size: 14px;
+    padding: 0 2px;
+    line-height: 1;
+    flex-shrink: 0;
+    transition: color 0.15s;
+  }
+  .remove-btn:hover { color: rgba(255,80,60,0.7); }
+
+  /* REDAÇÃO */
+  .red-row {
+    margin: 0 28px 16px;
+    background: rgba(176,112,16,0.12);
+    border: 1px solid rgba(176,112,16,0.25);
+    border-radius: 6px;
+    padding: 14px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .red-label { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: rgba(240,192,64,0.5); }
+  .red-tema { font-size: 14px; font-weight: 600; color: #f0c040; }
+  .red-foco { font-size: 12px; color: rgba(255,255,255,0.35); }
+
+  /* SIMULADO */
+  .sim-row {
+    margin: 0 28px 20px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 6px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .sim-icon { font-size: 22px; flex-shrink: 0; }
+  .sim-label { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,0.3); margin-bottom: 3px; }
+  .sim-value { font-size: 14px; font-weight: 600; color: #ffffff; }
+
+  /* QUADRO SEMANAL */
+  .quadro-wrap { padding: 0 28px 24px; }
+  .quadro-grid {
+    display: grid;
+    grid-template-columns: 52px 1fr 1fr;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+  /* Cabeçalho do quadro */
+  .qh {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    padding: 8px 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    color: rgba(255,255,255,0.3);
+    background: rgba(255,255,255,0.03);
+  }
+  .qh.manha { color: #f0c040; background: rgba(240,192,64,0.07); }
+  .qh.noite  { color: rgba(255,255,255,0.35); background: rgba(255,255,255,0.02); }
+
+  /* Label do dia */
+  .q-day {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.3);
+    padding: 10px 8px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    border-right: 1px solid rgba(255,255,255,0.06);
+    background: rgba(255,255,255,0.02);
+    display: flex;
+    align-items: flex-start;
+  }
+  /* Célula manhã */
+  .q-cell {
+    padding: 8px 10px;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    border-right: 1px solid rgba(255,255,255,0.06);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-height: 50px;
+  }
+  .q-cell.noite { background: rgba(255,255,255,0.015); border-right: none; }
+  /* Última linha sem borda inferior */
+  .q-day.last, .q-cell.last { border-bottom: none; }
+
+  /* Sábado ocupa as 2 colunas */
+  .q-cell.sabado {
+    grid-column: span 2;
+    background: rgba(240,192,64,0.03);
+    border-right: none;
+  }
+
+  /* Check row */
+  .q-check-row { display: flex; align-items: center; gap: 7px; }
+  .q-check {
+    width: 14px; height: 14px;
+    border-radius: 3px;
+    border: 1.5px solid rgba(255,255,255,0.15);
+    cursor: pointer;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s;
+  }
+  .q-check.checked { background: #3a9e60; border-color: #3a9e60; }
+  .q-check.checked::after { content: '✓'; font-size: 9px; color: white; font-weight: 700; }
+  .q-text {
+    font-size: 11px;
+    color: rgba(255,255,255,0.55);
+    flex: 1;
+    line-height: 1.3;
+    word-break: break-word;
+  }
+  .q-text[contenteditable]:empty:before { content: attr(data-ph); color: rgba(255,255,255,0.15); pointer-events: none; }
+  .q-text.done { text-decoration: line-through; color: rgba(255,255,255,0.2); }
+
+  /* Botão adicionar no quadro */
+  .q-add {
+    font-family: 'DM Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.5px;
+    color: rgba(255,255,255,0.15);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 2px 0;
+    text-align: left;
+    transition: color 0.15s;
+  }
+  .q-add:hover { color: rgba(255,255,255,0.35); }
+  .q-add.noite-add { color: rgba(240,192,64,0.2); }
+  .q-add.noite-add:hover { color: rgba(240,192,64,0.45); }
+
+  /* FOOTER */
+  .card-footer {
+    background: rgba(240,192,64,0.07);
+    border-top: 1px solid rgba(240,192,64,0.12);
+    padding: 14px 28px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .footer-meta { font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 1.5px; color: rgba(255,255,255,0.2); text-transform: uppercase; }
+  .footer-days { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: #f0c040; display: flex; align-items: center; gap: 4px; }
+
+  /* HINT */
+  .edit-hint {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    color: rgba(30,26,20,0.4);
+    text-align: center;
+    padding: 10px;
+    text-transform: uppercase;
+  }
+
+  /* PRINT */
+  @media print {
+    * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; color-adjust: exact !important; }
+    body { background: #0f0e0c !important; padding: 0; margin: 0; }
+    .toolbar, .edit-hint { display: none !important; }
+    .add-item-btn, .remove-btn, .q-add { display: none !important; }
+    #card { border-radius: 0; box-shadow: none; max-width: 100%; width: 100%; }
+    [contenteditable]:focus { background: none; }
+    @page { margin: 0; background: #0f0e0c; }
+  }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <span class="toolbar-label">Card Semanal · ENEM 2026 · Filipe Rocha</span>
+  <button class="toolbar-btn" onclick="salvarCard()" style="background:#3a9e60;margin-left:0">💾 Salvar</button>
+  <button class="toolbar-btn" onclick="capturarCard()">📸 Capturar card</button>
+</div>
+
+<div id="card">
+
+  <!-- HEADER -->
+  <div class="card-header">
+    <div class="card-tag">Plano de Estudos · ENEM 2026</div>
+    <div class="card-week-row">
+      <div class="card-week-title">
+        Semana&nbsp;<span contenteditable="true" data-ph="01">01</span>
+      </div>
+      <div class="card-dates" contenteditable="true" data-ph="19 – 24 mai · 2026">19 – 24 mai · 2026</div>
+    </div>
+  </div>
+
+  <!-- MATEMÁTICA -->
+  <div class="card-section">
+    <div class="section-head">
+      <div class="section-bar" style="background:#c0392b"></div>
+      <span class="section-name" style="color:#e05040">Matemática</span>
+      <span class="section-badge" style="background:rgba(192,57,43,0.15);color:#e05040">Prioridade 1</span>
+    </div>
+    <div class="items-edit" id="items-mat"></div>
+    <button class="add-item-btn" onclick="addMeta('mat')">+ adicionar conteúdo</button>
+  </div>
+
+  <!-- REDAÇÃO -->
+  <div class="card-section">
+    <div class="section-head">
+      <div class="section-bar" style="background:#b07010"></div>
+      <span class="section-name" style="color:#d09030">Redação</span>
+      <span class="section-badge" style="background:rgba(176,112,16,0.15);color:#d09030">Prioridade 2</span>
+    </div>
+    <div class="red-row">
+      <div class="red-label">Tema desta semana</div>
+      <div class="red-tema" contenteditable="true" data-ph="Digite o tema da redação..."></div>
+      <div class="red-foco" contenteditable="true" data-ph="Competência foco (ex: C3 — argumentação)"></div>
+    </div>
+  </div>
+
+  <!-- GEOGRAFIA -->
+  <div class="card-section">
+    <div class="section-head">
+      <div class="section-bar" style="background:#2e7d52"></div>
+      <span class="section-name" style="color:#40a070">Geografia</span>
+      <span class="section-badge" style="background:rgba(46,125,82,0.15);color:#40a070">Prioridade 3</span>
+    </div>
+    <div class="items-edit" id="items-geo"></div>
+    <button class="add-item-btn" onclick="addMeta('geo')">+ adicionar conteúdo</button>
+  </div>
+
+  <!-- HISTÓRIA -->
+  <div class="card-section">
+    <div class="section-head">
+      <div class="section-bar" style="background:#7d4e2e"></div>
+      <span class="section-name" style="color:#b07050">História</span>
+      <span class="section-badge" style="background:rgba(125,78,46,0.15);color:#b07050">Prioridade 3</span>
+    </div>
+    <div class="items-edit" id="items-his"></div>
+    <button class="add-item-btn" onclick="addMeta('his')">+ adicionar conteúdo</button>
+  </div>
+
+  <!-- FILOSOFIA -->
+  <div class="card-section">
+    <div class="section-head">
+      <div class="section-bar" style="background:#4a3a7d"></div>
+      <span class="section-name" style="color:#7060b0">Filosofia</span>
+      <span class="section-badge" style="background:rgba(74,58,125,0.15);color:#7060b0">Prioridade 3</span>
+    </div>
+    <div class="items-edit" id="items-fil"></div>
+    <button class="add-item-btn" onclick="addMeta('fil')">+ adicionar conteúdo</button>
+  </div>
+
+  <!-- SOCIOLOGIA -->
+  <div class="card-section">
+    <div class="section-head">
+      <div class="section-bar" style="background:#2e6e7d"></div>
+      <span class="section-name" style="color:#40a0b0">Sociologia</span>
+      <span class="section-badge" style="background:rgba(46,110,125,0.15);color:#40a0b0">Prioridade 3</span>
+    </div>
+    <div class="items-edit" id="items-soc"></div>
+    <button class="add-item-btn" onclick="addMeta('soc')">+ adicionar conteúdo</button>
+  </div>
+
+  <!-- LINGUAGENS -->
+  <div class="card-section">
+    <div class="section-head">
+      <div class="section-bar" style="background:#1a5c8a"></div>
+      <span class="section-name" style="color:#3080b0">Linguagens</span>
+      <span class="section-badge" style="background:rgba(26,92,138,0.15);color:#3080b0">Prioridade 4</span>
+    </div>
+    <div class="items-edit" id="items-ling"></div>
+    <button class="add-item-btn" onclick="addMeta('ling')">+ adicionar conteúdo</button>
+  </div>
+
+  <!-- NATUREZAS -->
+  <div class="card-section">
+    <div class="section-head">
+      <div class="section-bar" style="background:#5c3a8a"></div>
+      <span class="section-name" style="color:#8060b0">Naturezas</span>
+      <span class="section-badge" style="background:rgba(92,58,138,0.15);color:#8060b0">Prioridade 5</span>
+    </div>
+    <div class="items-edit" id="items-nat"></div>
+    <button class="add-item-btn" onclick="addMeta('nat')">+ adicionar conteúdo</button>
+  </div>
+
+  <!-- SIMULADO -->
+  <div class="card-section">
+    <div class="sim-row">
+      <div class="sim-icon">📋</div>
+      <div style="flex:1">
+        <div class="sim-label">Simulado do Sábado</div>
+        <div class="sim-value" contenteditable="true" data-ph="Ex: ENEM 2020 — Dia 1 e Dia 2"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- QUADRO SEMANAL -->
+  <div class="card-section" style="border-top: 1px solid rgba(255,255,255,0.08);">
+    <div class="section-head" style="padding-bottom:4px">
+      <div class="section-bar" style="background:#f0c040"></div>
+      <span class="section-name" style="color:rgba(255,255,255,0.55)">Acompanhamento Semanal</span>
+    </div>
+    <div class="quadro-wrap">
+      <div class="quadro-grid">
+
+        <!-- CABEÇALHO -->
+        <div class="qh"></div>
+        <div class="qh manha">☀ Manhã · 4h</div>
+        <div class="qh noite">◗ Noite · 1h</div>
+
+        <!-- SEGUNDA -->
+        <div class="q-day" id="ql-seg">Seg</div>
+        <div class="q-cell" id="manha-seg">
+          <button class="q-add" onclick="addManha('manha-seg')">+ estudo</button>
+        </div>
+        <div class="q-cell noite" id="noite-seg">
+          <button class="q-add noite-add" onclick="addNoite('noite-seg')">+ revisão</button>
+        </div>
+
+        <!-- TERÇA -->
+        <div class="q-day" id="ql-ter">Ter</div>
+        <div class="q-cell" id="manha-ter">
+          <button class="q-add" onclick="addManha('manha-ter')">+ estudo</button>
+        </div>
+        <div class="q-cell noite" id="noite-ter">
+          <button class="q-add noite-add" onclick="addNoite('noite-ter')">+ revisão</button>
+        </div>
+
+        <!-- QUARTA -->
+        <div class="q-day" id="ql-qua">Qua</div>
+        <div class="q-cell" id="manha-qua">
+          <button class="q-add" onclick="addManha('manha-qua')">+ estudo</button>
+        </div>
+        <div class="q-cell noite" id="noite-qua">
+          <button class="q-add noite-add" onclick="addNoite('noite-qua')">+ revisão</button>
+        </div>
+
+        <!-- QUINTA -->
+        <div class="q-day" id="ql-qui">Qui</div>
+        <div class="q-cell" id="manha-qui">
+          <button class="q-add" onclick="addManha('manha-qui')">+ estudo</button>
+        </div>
+        <div class="q-cell noite" id="noite-qui">
+          <button class="q-add noite-add" onclick="addNoite('noite-qui')">+ revisão</button>
+        </div>
+
+        <!-- SEXTA -->
+        <div class="q-day" id="ql-sex">Sex</div>
+        <div class="q-cell" id="manha-sex">
+          <button class="q-add" onclick="addManha('manha-sex')">+ estudo</button>
+        </div>
+        <div class="q-cell noite" id="noite-sex">
+          <button class="q-add noite-add" onclick="addNoite('noite-sex')">+ revisão</button>
+        </div>
+
+        <!-- SÁBADO — ocupa as 2 colunas via CSS -->
+        <div class="q-day last">Sáb</div>
+        <div class="q-cell sabado last">
+          <div class="q-check-row">
+            <div class="q-check" onclick="toggleCheck(this)"></div>
+            <span class="q-text" style="color:rgba(240,192,64,0.55)">Simulado completo</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="card-footer">
+    <span class="footer-meta">ENEM 2026 · Filipe Rocha</span>
+    <div class="footer-days">
+      <span contenteditable="true" data-ph="100" style="min-width:24px;text-align:right"></span>&nbsp;dias restantes
+    </div>
+  </div>
+
+</div>
+
+<div class="edit-hint">Clique em qualquer texto para editar · + para adicionar · × para remover</div>
+<div id="toast" style="position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#3a9e60;color:white;padding:10px 24px;border-radius:20px;font-family:DM Mono,monospace;font-size:12px;letter-spacing:1px;opacity:0;transition:opacity 0.3s;pointer-events:none;z-index:999">Salvo!</div>
+
+<script>
+  var SAVE_KEY = 'enem_card_v1';
+
+  /* ---- SAVE / LOAD ---- */
+  function salvarCard() {
+    var data = { html: document.getElementById('card').innerHTML };
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify(data));
+      mostrarToast('Salvo!');
+    } catch(e) {
+      mostrarToast('Erro ao salvar');
+    }
+  }
+
+  function carregarCard() {
+    try {
+      var raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return;
+      var data = JSON.parse(raw);
+      document.getElementById('card').innerHTML = data.html;
+      reativarChecks();
+    } catch(e) {}
+  }
+
+  function reativarChecks() {
+    document.querySelectorAll('.q-check').forEach(function(el) {
+      el.addEventListener('click', function() { toggleCheck(el); });
+    });
+    document.querySelectorAll('.remove-btn').forEach(function(el) {
+      el.addEventListener('click', function() { el.closest('.item-edit-row, .q-check-row').remove(); });
+    });
+  }
+
+  function mostrarToast(msg) {
+    var t = document.getElementById('toast');
+    t.textContent = msg;
+    t.style.opacity = '1';
+    setTimeout(function() { t.style.opacity = '0'; }, 1800);
+  }
+
+  /* ---- DOM HELPERS ---- */
+  function makeRemoveBtn(row) {
+    var btn = document.createElement('button');
+    btn.className = 'remove-btn';
+    btn.textContent = '×';
+    btn.style.fontSize = '11px';
+    btn.addEventListener('click', function() { row.remove(); });
+    return btn;
+  }
+
+  function makeCheck() {
+    var check = document.createElement('div');
+    check.className = 'q-check';
+    check.addEventListener('click', function() { toggleCheck(check); });
+    return check;
+  }
+
+  /* ---- METAS ---- */
+  function addMeta(area) {
+    var container = document.getElementById('items-' + area);
+    var row = document.createElement('div');
+    row.className = 'item-edit-row';
+
+    var arrow = document.createElement('span');
+    arrow.className = 'item-arrow';
+    arrow.textContent = '→';
+
+    var text = document.createElement('div');
+    text.className = 'item-text';
+    text.contentEditable = 'true';
+    text.setAttribute('data-ph', 'Digite o conteudo...');
+
+    row.appendChild(arrow);
+    row.appendChild(text);
+    row.appendChild(makeRemoveBtn(row));
+    container.appendChild(row);
+    setTimeout(function() { text.focus(); }, 0);
+  }
+
+  /* ---- QUADRO: manhã ---- */
+  function addManha(cellId) {
+    var cell = document.getElementById(cellId);
+    var btn = cell.querySelector('.q-add');
+    var row = document.createElement('div');
+    row.className = 'q-check-row';
+
+    var text = document.createElement('div');
+    text.className = 'q-text';
+    text.contentEditable = 'true';
+    text.setAttribute('data-ph', 'o que estudou...');
+
+    row.appendChild(makeCheck());
+    row.appendChild(text);
+    row.appendChild(makeRemoveBtn(row));
+    cell.insertBefore(row, btn);
+    setTimeout(function() { text.focus(); }, 0);
+  }
+
+  /* ---- QUADRO: noite ---- */
+  function addNoite(cellId) {
+    var cell = document.getElementById(cellId);
+    var btn = cell.querySelector('.q-add');
+    var row = document.createElement('div');
+    row.className = 'q-check-row';
+
+    var text = document.createElement('div');
+    text.className = 'q-text';
+    text.contentEditable = 'true';
+    text.setAttribute('data-ph', 'revisao...');
+    text.style.color = 'rgba(240,192,64,0.6)';
+
+    row.appendChild(makeCheck());
+    row.appendChild(text);
+    row.appendChild(makeRemoveBtn(row));
+    cell.insertBefore(row, btn);
+    setTimeout(function() { text.focus(); }, 0);
+  }
+
+  /* ---- CHECK ---- */
+  function toggleCheck(el) {
+    el.classList.toggle('checked');
+    var txt = el.nextElementSibling;
+    if (txt && txt.classList.contains('q-text')) {
+      txt.classList.toggle('done', el.classList.contains('checked'));
+    }
+  }
+
+  /* ---- CAPTURAR CARD ---- */
+  function capturarCard() {
+    var cardHTML = document.getElementById('card').outerHTML;
+    var css = document.querySelector('style').textContent;
+    var win = window.open('', '_blank');
+    win.document.open();
+    win.document.write(
+      '<!DOCTYPE html><html><head><meta charset="UTF-8">' +
+      '<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">' +
+      '<style>* { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }' +
+      'body { margin: 0; padding: 0; background: #0f0e0c !important; display: flex; justify-content: center; }' +
+      css +
+      'body { padding: 0 !important; background: #0f0e0c !important; }' +
+      '#card { max-width: 560px; width: 560px; border-radius: 12px; box-shadow: none; }' +
+      '.add-item-btn, .remove-btn, .q-add, .edit-hint, #toast { display: none !important; }' +
+      '@media print { @page { margin: 0; size: 560px auto; } }' +
+      '</style></head><body>' +
+      cardHTML +
+      '</body></html>'
+    );
+    win.document.close();
+    setTimeout(function() { win.print(); }, 800);
+  }
+
+  /* ---- INIT ---- */
+  window.addEventListener('DOMContentLoaded', function() {
+    carregarCard();
+  });
+</script>
+</body>
+</html>

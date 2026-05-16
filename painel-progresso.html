@@ -1,0 +1,615 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Painel de Progresso — ENEM</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:wght@400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f4f1ec;
+    --surface: #ffffff;
+    --ink: #1a1814;
+    --muted: #8a8478;
+    --border: #e2ddd6;
+
+    --mat: #c0392b;
+    --mat-soft: #fdf0ee;
+    --red-c: #b07010;
+    --red-soft: #fdf6ee;
+    --hum: #2e7d52;
+    --hum-soft: #eef5f1;
+    --ling: #1a5c8a;
+    --ling-soft: #eef3f8;
+    --nat: #5c3a8a;
+    --nat-soft: #f3eef8;
+
+    --s-none: #e2ddd6;
+    --s-prog: #f0c040;
+    --s-visto: #5aa0d0;
+    --s-cons: #3a9e60;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  /* HEADER */
+  header {
+    background: var(--ink);
+    color: white;
+    padding: 36px 48px 32px;
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 24px;
+  }
+  header h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+  }
+  header h1 span { color: #f0c040; }
+  .header-sub {
+    font-size: 13px;
+    color: rgba(255,255,255,0.45);
+    margin-top: 4px;
+    font-family: 'DM Mono', monospace;
+    letter-spacing: 1px;
+  }
+
+  /* LEGENDA */
+  .legend {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    align-items: center;
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12px;
+    color: rgba(255,255,255,0.6);
+    cursor: default;
+  }
+  .legend-dot {
+    width: 14px; height: 14px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  /* BARRA GERAL */
+  .global-bar-wrap {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 48px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .global-bar-label {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .bar-track {
+    flex: 1;
+    min-width: 200px;
+    height: 8px;
+    background: var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    display: flex;
+  }
+  .bar-seg {
+    height: 100%;
+    transition: width 0.4s ease;
+  }
+  .bar-seg.prog { background: var(--s-prog); }
+  .bar-seg.visto { background: var(--s-visto); }
+  .bar-seg.cons { background: var(--s-cons); }
+  .global-pct {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    white-space: nowrap;
+  }
+
+  /* CONTAINER */
+  .container {
+    max-width: 1060px;
+    margin: 0 auto;
+    padding: 40px 48px;
+  }
+
+  /* AREA BLOCK */
+  .area-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    margin-bottom: 28px;
+    overflow: hidden;
+  }
+
+  .area-head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 24px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+  }
+  .area-head:hover { background: var(--bg); }
+
+  .area-color {
+    width: 4px;
+    height: 36px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+  .area-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 17px;
+    font-weight: 700;
+  }
+  .area-note {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .area-stats {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .area-mini-bar {
+    width: 120px;
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    display: flex;
+  }
+  .area-pct {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .area-chevron {
+    font-size: 14px;
+    color: var(--muted);
+    transition: transform 0.2s;
+    margin-left: 8px;
+  }
+  .area-block.collapsed .area-chevron { transform: rotate(-90deg); }
+  .area-body { display: block; }
+  .area-block.collapsed .area-body { display: none; }
+
+  /* ITEM ROW */
+  .item-row {
+    display: grid;
+    grid-template-columns: 32px 1fr auto auto;
+    align-items: center;
+    gap: 12px;
+    padding: 13px 24px;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.15s;
+  }
+  .item-row:last-child { border-bottom: none; }
+  .item-row:hover { background: var(--bg); }
+
+  .item-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-align: center;
+  }
+  .item-name {
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .item-pre {
+    font-size: 12px;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+  .pre-tag {
+    display: inline-block;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 2px;
+    padding: 1px 5px;
+    margin-right: 3px;
+    color: var(--ink);
+  }
+  .item-priority {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    padding: 3px 8px;
+    border-radius: 2px;
+    white-space: nowrap;
+  }
+  .pri-alta { background: #fdf0ee; color: var(--mat); border: 1px solid #e8c0bc; }
+  .pri-media { background: #fdf6ee; color: var(--red-c); border: 1px solid #e8d0a0; }
+  .pri-baixa { background: var(--hum-soft); color: var(--hum); border: 1px solid #b0d4be; }
+
+  /* STATUS TOGGLE */
+  .status-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    border: 1.5px solid;
+    cursor: pointer;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+    transition: all 0.15s;
+    background: white;
+    min-width: 120px;
+    justify-content: center;
+  }
+  .status-btn .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .status-0 { border-color: var(--s-none); color: var(--muted); }
+  .status-0 .dot { background: var(--s-none); }
+  .status-1 { border-color: var(--s-prog); color: #8a6a00; background: #fffbee; }
+  .status-1 .dot { background: var(--s-prog); }
+  .status-2 { border-color: var(--s-visto); color: #1a4c7a; background: #eef5fc; }
+  .status-2 .dot { background: var(--s-visto); }
+  .status-3 { border-color: var(--s-cons); color: #1a6a3a; background: #eef8f2; }
+  .status-3 .dot { background: var(--s-cons); }
+
+  @media (max-width: 650px) {
+    header, .container, .global-bar-wrap { padding-left: 20px; padding-right: 20px; }
+    .item-row { grid-template-columns: 28px 1fr; }
+    .item-priority, .status-btn { display: none; }
+    .area-mini-bar, .area-pct { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>Painel de <span>Progresso</span></h1>
+    <div class="header-sub">ENEM 2026 · Filipe Rocha</div>
+  </div>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--s-none)"></div> Não visto</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--s-prog)"></div> Em andamento</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--s-visto)"></div> Visto</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--s-cons)"></div> Consolidado</div>
+  </div>
+</header>
+
+<div class="global-bar-wrap">
+  <span class="global-bar-label">Progresso geral</span>
+  <div class="bar-track">
+    <div class="bar-seg prog" id="global-prog" style="width:0%"></div>
+    <div class="bar-seg visto" id="global-visto" style="width:0%"></div>
+    <div class="bar-seg cons" id="global-cons" style="width:0%"></div>
+  </div>
+  <span class="global-pct" id="global-pct">0% consolidado</span>
+</div>
+
+<div class="container" id="main-container"></div>
+
+<script>
+const STATUS_LABELS = ['Não visto', 'Em andamento', 'Visto', 'Consolidado'];
+const STATUS_CLASS = ['status-0', 'status-1', 'status-2', 'status-3'];
+
+const AREAS = [
+  {
+    id: 'mat',
+    name: 'Matemática',
+    note: 'Foco principal · maior gap, maior retorno',
+    color: '#c0392b',
+    soft: '#fdf0ee',
+    items: [
+      { num: 1, name: 'Conjuntos', pre: [], pri: 'Alta' },
+      { num: 2, name: 'Razão e Proporção', pre: ['#1'], pri: 'Alta' },
+      { num: 3, name: 'Trabalho harmônico e escalas', pre: ['#2'], pri: 'Média' },
+      { num: 4, name: 'Porcentagem', pre: ['#2'], pri: 'Alta' },
+      { num: 5, name: 'Divisibilidade', pre: ['#1'], pri: 'Média' },
+      { num: 6, name: 'PA — Progressão Aritmética', pre: ['#1'], pri: 'Alta' },
+      { num: 7, name: 'PG — Progressão Geométrica', pre: ['#6'], pri: 'Alta' },
+      { num: 8, name: 'Matemática financeira', pre: ['#4','#7'], pri: 'Alta' },
+      { num: 9, name: 'Estatística', pre: ['#2'], pri: 'Alta' },
+      { num: 10, name: 'Função afim', pre: ['#1'], pri: 'Alta' },
+      { num: 11, name: 'Função quadrática', pre: ['#10'], pri: 'Alta' },
+      { num: 12, name: 'Função exponencial', pre: ['#7','#10'], pri: 'Alta' },
+      { num: 13, name: 'Geometria plana', pre: ['#2'], pri: 'Alta' },
+      { num: 14, name: 'Geometria espacial', pre: ['#13'], pri: 'Alta' },
+      { num: 15, name: 'Semelhança de triângulos e Teorema de Tales', pre: ['#13'], pri: 'Alta' },
+    ]
+  },
+  {
+    id: 'red',
+    name: 'Redação',
+    note: 'Nota controlável · progressão clara',
+    color: '#b07010',
+    soft: '#fdf6ee',
+    items: [
+      { num: 1, name: 'Leitura de redações nota mil', pre: [], pri: 'Alta' },
+      { num: 2, name: 'Domínio da introdução', pre: ['#1'], pri: 'Alta' },
+      { num: 3, name: 'Domínio dos desenvolvimentos', pre: ['#2'], pri: 'Alta' },
+      { num: 4, name: 'Domínio da conclusão', pre: ['#3'], pri: 'Alta' },
+      { num: 5, name: 'Domínio do tópico frasal', pre: ['#2','#3'], pri: 'Alta' },
+      { num: 6, name: 'Domínio dos conectivos', pre: ['#5'], pri: 'Alta' },
+      { num: 7, name: 'Domínio dos repertórios', pre: ['#2','#3'], pri: 'Alta' },
+    ]
+  },
+  {
+    id: 'geo',
+    name: 'Geografia',
+    note: 'Ciências Humanas · parte 1',
+    color: '#2e7d52',
+    soft: '#eef5f1',
+    items: [
+      { num: 1, name: 'Geografia agrária', pre: [], pri: 'Alta' },
+      { num: 2, name: 'Geografia física', pre: [], pri: 'Alta' },
+      { num: 3, name: 'Geografia humana: urbanização, migração, êxodo rural', pre: ['#2'], pri: 'Alta' },
+      { num: 4, name: 'Globalização e neoliberalismo', pre: ['#3'], pri: 'Alta' },
+    ]
+  },
+  {
+    id: 'his',
+    name: 'História',
+    note: 'Ciências Humanas · parte 2',
+    color: '#7d4e2e',
+    soft: '#f5f0ee',
+    items: [
+      { num: 1, name: 'Brasil Colônia e formação do território', pre: [], pri: 'Média' },
+      { num: 2, name: 'Brasil Império e processo de independência', pre: ['#1'], pri: 'Média' },
+      { num: 3, name: 'República Velha e Era Vargas', pre: ['#2'], pri: 'Alta' },
+      { num: 4, name: 'Ditadura Militar e redemocratização (1964–1985)', pre: ['#3'], pri: 'Alta' },
+      { num: 5, name: 'Brasil contemporâneo e Constituição de 1988', pre: ['#4'], pri: 'Alta' },
+      { num: 6, name: 'Revoluções do século XX (Francesa, Russa, Americana)', pre: [], pri: 'Alta' },
+      { num: 7, name: 'Guerras Mundiais e Guerra Fria', pre: ['#6'], pri: 'Alta' },
+      { num: 8, name: 'Geopolítica contemporânea e conflitos atuais', pre: ['#7'], pri: 'Alta' },
+    ]
+  },
+  {
+    id: 'fil',
+    name: 'Filosofia',
+    note: 'Ciências Humanas · parte 3',
+    color: '#4a3a7d',
+    soft: '#f0eef8',
+    items: [
+      { num: 1, name: 'Surgimento da filosofia', pre: [], pri: 'Alta' },
+      { num: 2, name: 'Filosofia antiga', pre: ['#1'], pri: 'Alta' },
+      { num: 3, name: 'Filosofia medieval', pre: ['#2'], pri: 'Média' },
+      { num: 4, name: 'Filosofia moderna', pre: ['#3'], pri: 'Alta' },
+      { num: 5, name: 'Ética e justiça', pre: ['#2'], pri: 'Alta' },
+      { num: 6, name: 'Filosofia contemporânea', pre: ['#4'], pri: 'Alta' },
+    ]
+  },
+  {
+    id: 'soc',
+    name: 'Sociologia',
+    note: 'Ciências Humanas · parte 4',
+    color: '#2e6e7d',
+    soft: '#eef4f5',
+    items: [
+      { num: 1, name: 'Sociologia clássica: Marx, Weber e Durkheim', pre: [], pri: 'Alta' },
+      { num: 2, name: 'Movimentos sociais e cidadania', pre: ['#1'], pri: 'Alta' },
+      { num: 3, name: 'Desigualdade social e classes', pre: ['#1'], pri: 'Alta' },
+      { num: 4, name: 'Cultura, identidade e diversidade', pre: [], pri: 'Alta' },
+      { num: 5, name: 'Racismo e preconceito estrutural', pre: ['#4'], pri: 'Alta' },
+      { num: 6, name: 'Trabalho, emprego e capitalismo', pre: ['#1','#3'], pri: 'Alta' },
+      { num: 7, name: 'Poder, Estado e política', pre: ['#2'], pri: 'Alta' },
+      { num: 8, name: 'Meios de comunicação e indústria cultural', pre: ['#4'], pri: 'Média' },
+    ]
+  },
+  {
+    id: 'ling',
+    name: 'Linguagens',
+    note: 'Leitura forte já ajuda · manutenção',
+    color: '#1a5c8a',
+    soft: '#eef3f8',
+    items: [
+      { num: 1, name: 'Interpretação de texto (gêneros, intenção, implícitos)', pre: [], pri: 'Alta' },
+      { num: 2, name: 'Figuras de linguagem (ironia, metáfora, eufemismo…)', pre: ['#1'], pri: 'Alta' },
+      { num: 3, name: 'Variação linguística e preconceito linguístico', pre: ['#1'], pri: 'Alta' },
+      { num: 4, name: 'Gêneros textuais e discursivos (charge, tirinha, crônica…)', pre: ['#1'], pri: 'Alta' },
+      { num: 5, name: 'Literatura brasileira: Romantismo, Realismo, Modernismo', pre: [], pri: 'Média' },
+      { num: 6, name: 'Gramática: concordância, regência, crase', pre: [], pri: 'Média' },
+      { num: 7, name: 'Inglês: interpretação em língua estrangeira', pre: ['#1'], pri: 'Média' },
+      { num: 8, name: 'Publicidade, propaganda e linguagem não-verbal', pre: ['#4'], pri: 'Alta' },
+    ]
+  },
+  {
+    id: 'nat',
+    name: 'Ciências da Natureza',
+    note: 'Esforço mínimo · só alta frequência',
+    color: '#5c3a8a',
+    soft: '#f3eef8',
+    items: [
+      { num: 1, name: 'Química: misturas, soluções e concentração', pre: [], pri: 'Alta' },
+      { num: 2, name: 'Química: ácidos, bases, pH e reações cotidianas', pre: ['#1'], pri: 'Alta' },
+      { num: 3, name: 'Química: reações de combustão e poluição', pre: ['#2'], pri: 'Média' },
+      { num: 4, name: 'Física: energia (cinética, potencial, elétrica)', pre: [], pri: 'Alta' },
+      { num: 5, name: 'Física: ondulatória (som e luz)', pre: ['#4'], pri: 'Média' },
+      { num: 6, name: 'Física: eletricidade (circuitos, potência, consumo)', pre: ['#4'], pri: 'Média' },
+      { num: 7, name: 'Biologia: saúde, doenças e sistema imunológico', pre: [], pri: 'Alta' },
+      { num: 8, name: 'Biologia: ecologia e cadeias alimentares', pre: [], pri: 'Média' },
+      { num: 9, name: 'Biologia: genética básica (DNA, hereditariedade)', pre: ['#7'], pri: 'Baixa' },
+    ]
+  }
+];
+
+// Estado salvo em localStorage com chave por area+item
+const KEY = 'enem_painel_v1';
+
+function loadState() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; }
+}
+function saveState(state) {
+  localStorage.setItem(KEY, JSON.stringify(state));
+}
+
+let state = loadState();
+
+function getStatus(areaId, num) {
+  return (state[areaId] && state[areaId][num] !== undefined) ? state[areaId][num] : 0;
+}
+function setStatus(areaId, num, val) {
+  if (!state[areaId]) state[areaId] = {};
+  state[areaId][num] = val;
+  saveState(state);
+}
+
+function nextStatus(current) {
+  return (current + 1) % 4;
+}
+
+function calcAreaStats(area) {
+  const total = area.items.length;
+  let prog = 0, visto = 0, cons = 0;
+  area.items.forEach(item => {
+    const s = getStatus(area.id, item.num);
+    if (s === 1) prog++;
+    if (s === 2) visto++;
+    if (s === 3) cons++;
+  });
+  return { total, prog, visto, cons, none: total - prog - visto - cons };
+}
+
+function calcGlobal() {
+  let total = 0, prog = 0, visto = 0, cons = 0;
+  AREAS.forEach(area => {
+    const s = calcAreaStats(area);
+    total += s.total;
+    prog += s.prog;
+    visto += s.visto;
+    cons += s.cons;
+  });
+  return { total, prog, visto, cons };
+}
+
+function updateGlobalBar() {
+  const { total, prog, visto, cons } = calcGlobal();
+  document.getElementById('global-prog').style.width = (prog / total * 100) + '%';
+  document.getElementById('global-visto').style.width = (visto / total * 100) + '%';
+  document.getElementById('global-cons').style.width = (cons / total * 100) + '%';
+  document.getElementById('global-pct').textContent =
+    Math.round(cons / total * 100) + '% consolidado';
+}
+
+function updateAreaBar(area) {
+  const { total, prog, visto, cons } = calcAreaStats(area);
+  const bar = document.getElementById('bar-' + area.id);
+  if (!bar) return;
+  bar.innerHTML = `
+    <div class="bar-seg prog" style="width:${prog/total*100}%"></div>
+    <div class="bar-seg visto" style="width:${visto/total*100}%"></div>
+    <div class="bar-seg cons" style="width:${cons/total*100}%"></div>
+  `;
+  const pct = document.getElementById('pct-' + area.id);
+  if (pct) pct.textContent = Math.round(cons/total*100) + '% cons.';
+}
+
+function renderBtn(areaId, num) {
+  const s = getStatus(areaId, num);
+  return `<button class="status-btn ${STATUS_CLASS[s]}" data-area="${areaId}" data-num="${num}">
+    <span class="dot"></span>${STATUS_LABELS[s]}
+  </button>`;
+}
+
+function renderArea(area) {
+  const stats = calcAreaStats(area);
+  const items = area.items.map(item => {
+    const priClass = item.pri === 'Alta' ? 'pri-alta' : item.pri === 'Média' ? 'pri-media' : 'pri-baixa';
+    const preTags = item.pre.length ? item.pre.map(p => `<span class="pre-tag">${p}</span>`).join('') : '—';
+    return `
+      <div class="item-row">
+        <span class="item-num">${item.num}</span>
+        <div>
+          <div class="item-name">${item.name}</div>
+          <div class="item-pre">${preTags}</div>
+        </div>
+        <span class="item-priority ${priClass}">${item.pri}</span>
+        ${renderBtn(area.id, item.num)}
+      </div>
+    `;
+  }).join('');
+
+  return `
+    <div class="area-block" id="block-${area.id}">
+      <div class="area-head" onclick="toggleArea('${area.id}')">
+        <div class="area-color" style="background:${area.color}"></div>
+        <div>
+          <div class="area-title" style="color:${area.color}">${area.name}</div>
+          <div class="area-note">${area.note}</div>
+        </div>
+        <div class="area-stats">
+          <div class="area-mini-bar" id="bar-${area.id}">
+            <div class="bar-seg prog" style="width:${stats.prog/stats.total*100}%"></div>
+            <div class="bar-seg visto" style="width:${stats.visto/stats.total*100}%"></div>
+            <div class="bar-seg cons" style="width:${stats.cons/stats.total*100}%"></div>
+          </div>
+          <span class="area-pct" id="pct-${area.id}">${Math.round(stats.cons/stats.total*100)}% cons.</span>
+          <span class="area-chevron">▾</span>
+        </div>
+      </div>
+      <div class="area-body">${items}</div>
+    </div>
+  `;
+}
+
+function render() {
+  const container = document.getElementById('main-container');
+  container.innerHTML = AREAS.map(renderArea).join('');
+  updateGlobalBar();
+
+  // Event delegation para os botões
+  container.addEventListener('click', e => {
+    const btn = e.target.closest('.status-btn');
+    if (!btn) return;
+    const areaId = btn.dataset.area;
+    const num = parseInt(btn.dataset.num);
+    const current = getStatus(areaId, num);
+    const next = nextStatus(current);
+    setStatus(areaId, num, next);
+    btn.className = `status-btn ${STATUS_CLASS[next]}`;
+    btn.innerHTML = `<span class="dot"></span>${STATUS_LABELS[next]}`;
+    updateAreaBar(AREAS.find(a => a.id === areaId));
+    updateGlobalBar();
+  });
+}
+
+function toggleArea(id) {
+  const block = document.getElementById('block-' + id);
+  block.classList.toggle('collapsed');
+}
+
+render();
+</script>
+</body>
+</html>
